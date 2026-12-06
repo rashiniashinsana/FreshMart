@@ -1,6 +1,6 @@
 package com.freshmart.services;
 
-import com.freshmart.models.Category;
+import com.freshmart.enums.Category;
 import com.freshmart.models.Invoice;
 import com.freshmart.models.OrderItem;
 

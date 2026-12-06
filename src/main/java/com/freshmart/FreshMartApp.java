@@ -1,20 +1,20 @@
 package com.freshmart;
 
-import com.freshmart.models.Category;
+import com.freshmart.enums.Category;
+import com.freshmart.enums.OrderStatus;
+import com.freshmart.enums.StockStatus;
 import com.freshmart.models.Customer;
 import com.freshmart.models.Invoice;
 import com.freshmart.models.Order;
 import com.freshmart.models.OrderItem;
-import com.freshmart.models.OrderStatus;
 import com.freshmart.models.Product;
-import com.freshmart.models.StockStatus;
 import com.freshmart.services.BillingService;
 import com.freshmart.services.InventoryService;
+import com.freshmart.utils.InputValidator;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
-import java.util.InputMismatchException;
 import java.util.List;
 import java.util.Scanner;
 
@@ -50,7 +50,7 @@ public class FreshMartApp {
             System.out.println("[3] Exit System");
             System.out.println(LINE);
 
-            int choice = readInt(sc, "Select an option [1-3]: ");
+            int choice = InputValidator.readInt(sc, "Select an option [1-3]: ");
             switch (choice) {
                 case 1 -> runAdminPortal(sc);
                 case 2 -> runCustomerPortal(sc);
@@ -72,19 +72,21 @@ public class FreshMartApp {
             System.out.println(THIN_LINE);
             System.out.println("[1] View Inventory by Category");
             System.out.println("[2] Add New Product");
-            System.out.println("[3] Update Stock Quantity & Status");
-            System.out.println("[4] Remove Product");
-            System.out.println("[5] Back to Main Menu");
+            System.out.println("[3] Update Product Details");
+            System.out.println("[4] Update Stock Quantity & Status");
+            System.out.println("[5] Remove Product");
+            System.out.println("[6] Back to Main Menu");
             System.out.println(LINE);
 
-            int choice = readInt(sc, "Select an option [1-5]: ");
+            int choice = InputValidator.readInt(sc, "Select an option [1-6]: ");
             switch (choice) {
                 case 1 -> viewInventoryByCategory(sc);
                 case 2 -> addNewProduct(sc);
-                case 3 -> updateStockQuantityAndStatus(sc);
-                case 4 -> removeProduct(sc);
-                case 5 -> inAdminMenu = false;
-                default -> System.out.println("Invalid option. Please choose between 1 and 5.");
+                case 3 -> updateProductDetails(sc);
+                case 4 -> updateStockQuantityAndStatus(sc);
+                case 5 -> removeProduct(sc);
+                case 6 -> inAdminMenu = false;
+                default -> System.out.println("Invalid option. Please choose between 1 and 6.");
             }
         }
     }
@@ -100,11 +102,11 @@ public class FreshMartApp {
         System.out.println("ADD NEW PRODUCT");
         System.out.println(THIN_LINE);
 
-        String productId = readNonBlankString(sc, "Enter Product ID (e.g., VEG-005): ").toUpperCase();
-        String productName = readNonBlankString(sc, "Enter Product Name: ");
+        String productId = InputValidator.readNonBlankString(sc, "Enter Product ID (e.g., VEG-005): ").toUpperCase();
+        String productName = InputValidator.readNonBlankString(sc, "Enter Product Name: ");
         Category category = selectCategory(sc);
-        double unitPrice = readDouble(sc, "Enter Unit Price (LKR): ");
-        int stockQuantity = readInt(sc, "Enter Initial Stock Quantity: ");
+        double unitPrice = InputValidator.readDouble(sc, "Enter Unit Price (LKR): ");
+        int stockQuantity = InputValidator.readInt(sc, "Enter Initial Stock Quantity: ");
 
         try {
             Product product = new Product(productId, productName, category, unitPrice, stockQuantity);
@@ -115,12 +117,42 @@ public class FreshMartApp {
         }
     }
 
+    private void updateProductDetails(Scanner sc) {
+        System.out.println("\n" + THIN_LINE);
+        System.out.println("UPDATE PRODUCT DETAILS");
+        System.out.println(THIN_LINE);
+
+        String productId = InputValidator.readNonBlankString(sc, "Enter Product ID: ").toUpperCase();
+        Product existing = inventoryService.searchById(productId);
+        if (existing == null) {
+            System.out.println("Product not found: " + productId);
+            return;
+        }
+
+        System.out.println("Current: " + existing.getProductName()
+                + " | Category: " + existing.getCategory()
+                + " | Price: LKR " + existing.getUnitPrice());
+
+        String newName = InputValidator.readNonBlankString(sc, "Enter New Product Name: ");
+        Category newCategory = selectCategory(sc);
+        double newPrice = InputValidator.readDouble(sc, "Enter New Unit Price (LKR): ");
+
+        try {
+            Product updated = new Product(productId, newName, newCategory, newPrice, existing.getStockQuantity());
+            updated.setStockStatus(existing.getStockStatus());
+            inventoryService.updateProduct(updated);
+            System.out.println("Product details updated successfully.");
+        } catch (IllegalArgumentException e) {
+            System.out.println("Error updating product: " + e.getMessage());
+        }
+    }
+
     private void updateStockQuantityAndStatus(Scanner sc) {
         System.out.println("\n" + THIN_LINE);
         System.out.println("UPDATE STOCK QUANTITY & STATUS");
         System.out.println(THIN_LINE);
 
-        String productId = readNonBlankString(sc, "Enter Product ID: ").toUpperCase();
+        String productId = InputValidator.readNonBlankString(sc, "Enter Product ID: ").toUpperCase();
         Product existing = inventoryService.searchById(productId);
         if (existing == null) {
             System.out.println("Product not found: " + productId);
@@ -131,7 +163,7 @@ public class FreshMartApp {
                 + " | Qty: " + existing.getStockQuantity()
                 + " | Status: " + existing.getStockStatus());
 
-        int newQuantity = readInt(sc, "Enter New Stock Quantity: ");
+        int newQuantity = InputValidator.readInt(sc, "Enter New Stock Quantity: ");
         StockStatus newStatus = selectStockStatus(sc);
 
         try {
@@ -148,7 +180,7 @@ public class FreshMartApp {
         System.out.println("REMOVE PRODUCT");
         System.out.println(THIN_LINE);
 
-        String productId = readNonBlankString(sc, "Enter Product ID to remove: ").toUpperCase();
+        String productId = InputValidator.readNonBlankString(sc, "Enter Product ID to remove: ").toUpperCase();
         boolean removed = inventoryService.removeProduct(productId);
         if (removed) {
             System.out.println("Product " + productId + " removed from inventory.");
@@ -170,21 +202,23 @@ public class FreshMartApp {
             System.out.println("[3] Place Delivery Order");
             System.out.println("[4] View Order History");
             System.out.println("[5] Cancel Order");
-            System.out.println("[6] Logout to Main Menu");
+            System.out.println("[6] Update Account Details");
+            System.out.println("[7] Logout to Main Menu");
             System.out.println(LINE);
 
-            int choice = readInt(sc, "Select an option [1-6]: ");
+            int choice = InputValidator.readInt(sc, "Select an option [1-7]: ");
             switch (choice) {
                 case 1 -> browseProductsByCategory(sc);
                 case 2 -> searchProducts(sc);
                 case 3 -> placeDeliveryOrder(sc, customer);
                 case 4 -> viewOrderHistory(customer);
                 case 5 -> cancelCustomerOrder(sc, customer);
-                case 6 -> {
+                case 6 -> updateCustomerAccount(sc, customer);
+                case 7 -> {
                     System.out.println("Logged out successfully.");
                     loggedIn = false;
                 }
-                default -> System.out.println("Invalid option. Please choose between 1 and 6.");
+                default -> System.out.println("Invalid option. Please choose between 1 and 7.");
             }
         }
     }
@@ -194,7 +228,7 @@ public class FreshMartApp {
         System.out.println("CUSTOMER AUTHENTICATION / REGISTRATION");
         System.out.println(THIN_LINE);
 
-        String nic = readNonBlankString(sc, "Enter your NIC number: ");
+        String nic = InputValidator.readNonBlankString(sc, "Enter your NIC number: ");
         for (Customer existing : customers) {
             if (existing.getNic().equalsIgnoreCase(nic)) {
                 System.out.println("Welcome back, " + existing.getFullName() + "!");
@@ -203,10 +237,10 @@ public class FreshMartApp {
         }
 
         System.out.println("New customer detected. Please complete registration:");
-        String fullName = readNonBlankString(sc, "Full Name: ");
-        String contactNumber = readNonBlankString(sc, "Contact Number: ");
-        String deliveryAddress = readNonBlankString(sc, "Delivery Address: ");
-        String email = readNonBlankString(sc, "Email Address: ");
+        String fullName = InputValidator.readNonBlankString(sc, "Full Name: ");
+        String contactNumber = InputValidator.readNonBlankString(sc, "Contact Number: ");
+        String deliveryAddress = InputValidator.readNonBlankString(sc, "Delivery Address: ");
+        String email = InputValidator.readNonBlankString(sc, "Email Address: ");
 
         String userId = String.format("CUST-%03d", customerCounter++);
         Customer newCustomer = new Customer(userId, fullName, email, nic, contactNumber, deliveryAddress);
@@ -225,7 +259,7 @@ public class FreshMartApp {
         System.out.println("\n" + THIN_LINE);
         System.out.println("SEARCH PRODUCTS");
         System.out.println(THIN_LINE);
-        String query = readNonBlankString(sc, "Enter Product ID or Name keyword: ");
+        String query = InputValidator.readNonBlankString(sc, "Enter Product ID or Name keyword: ");
 
         Product byId = inventoryService.searchById(query.toUpperCase());
         if (byId != null) {
@@ -247,7 +281,7 @@ public class FreshMartApp {
         boolean addingItems = true;
 
         while (addingItems) {
-            String input = readNonBlankString(sc, "Enter Product ID to add (or 'DONE' to proceed to checkout): ").toUpperCase();
+            String input = InputValidator.readNonBlankString(sc, "Enter Product ID to add (or 'DONE' to proceed to checkout): ").toUpperCase();
             if ("DONE".equals(input)) {
                 addingItems = false;
                 continue;
@@ -264,7 +298,7 @@ public class FreshMartApp {
                 continue;
             }
 
-            int quantity = readInt(sc, "Enter Quantity for " + product.getProductName() + ": ");
+            int quantity = InputValidator.readInt(sc, "Enter Quantity for " + product.getProductName() + ": ");
             int alreadyInCart = getCartQuantity(cart, input);
 
             if (quantity <= 0 || !inventoryService.isItemAvailable(input, quantity + alreadyInCart)) {
@@ -292,7 +326,7 @@ public class FreshMartApp {
         System.out.println("\n--- INVOICE PREVIEW ---");
         previewInvoice.printInvoice(customer, cart);
 
-        String confirm = readNonBlankString(sc, "Confirm and place order? [Y/N]: ").toUpperCase();
+        String confirm = InputValidator.readNonBlankString(sc, "Confirm and place order? [Y/N]: ").toUpperCase();
         if (!"Y".equals(confirm)) {
             System.out.println("Order not confirmed. Returning to Customer Portal.");
             return;
@@ -360,7 +394,7 @@ public class FreshMartApp {
         }
 
         viewOrderHistory(customer);
-        String orderId = readNonBlankString(sc, "Enter Order ID to cancel: ").toUpperCase();
+        String orderId = InputValidator.readNonBlankString(sc, "Enter Order ID to cancel: ").toUpperCase();
 
         Order targetOrder = null;
         for (Order order : customerOrders) {
@@ -381,6 +415,24 @@ public class FreshMartApp {
         } catch (IllegalStateException e) {
             System.out.println("Cancellation rejected: " + e.getMessage());
         }
+    }
+
+    private void updateCustomerAccount(Scanner sc, Customer customer) {
+        System.out.println("\n" + THIN_LINE);
+        System.out.println("UPDATE ACCOUNT DETAILS");
+        System.out.println(THIN_LINE);
+        customer.displayInfo();
+
+        String fullName = InputValidator.readNonBlankString(sc, "Enter New Full Name: ");
+        String contactNumber = InputValidator.readNonBlankString(sc, "Enter New Contact Number: ");
+        String deliveryAddress = InputValidator.readNonBlankString(sc, "Enter New Delivery Address: ");
+        String email = InputValidator.readNonBlankString(sc, "Enter New Email Address: ");
+
+        customer.setFullName(fullName);
+        customer.setContactNumber(contactNumber);
+        customer.setDeliveryAddress(deliveryAddress);
+        customer.setEmail(email);
+        System.out.println("Account details updated successfully.");
     }
 
     private List<Order> getCustomerOrders(Customer customer) {
@@ -416,7 +468,7 @@ public class FreshMartApp {
 
     private LocalDate readValidDeliveryDate(Scanner sc, LocalDate orderDate) {
         while (true) {
-            String dateStr = readNonBlankString(sc, "Enter Delivery Date (YYYY-MM-DD, must be after " + orderDate + "): ");
+            String dateStr = InputValidator.readNonBlankString(sc, "Enter Delivery Date (YYYY-MM-DD, must be after " + orderDate + "): ");
             try {
                 LocalDate deliveryDate = LocalDate.parse(dateStr);
                 if (!deliveryDate.isAfter(orderDate)) {
@@ -436,7 +488,7 @@ public class FreshMartApp {
             System.out.println("[1] 08:00 AM - 11:00 AM");
             System.out.println("[2] 12:00 PM - 03:00 PM");
             System.out.println("[3] 04:00 PM - 07:00 PM");
-            int choice = readInt(sc, "Choose slot [1-3]: ");
+            int choice = InputValidator.readInt(sc, "Choose slot [1-3]: ");
             switch (choice) {
                 case 1 -> {
                     return "08:00 AM - 11:00 AM";
@@ -459,7 +511,7 @@ public class FreshMartApp {
             for (int i = 0; i < categories.length; i++) {
                 System.out.println("[" + (i + 1) + "] " + categories[i].name());
             }
-            int choice = readInt(sc, "Choose category [1-" + categories.length + "]: ");
+            int choice = InputValidator.readInt(sc, "Choose category [1-" + categories.length + "]: ");
             if (choice >= 1 && choice <= categories.length) {
                 return categories[choice - 1];
             }
@@ -474,7 +526,7 @@ public class FreshMartApp {
             for (int i = 0; i < statuses.length; i++) {
                 System.out.println("[" + (i + 1) + "] " + statuses[i].name());
             }
-            int choice = readInt(sc, "Choose status [1-" + statuses.length + "]: ");
+            int choice = InputValidator.readInt(sc, "Choose status [1-" + statuses.length + "]: ");
             if (choice >= 1 && choice <= statuses.length) {
                 return statuses[choice - 1];
             }
@@ -514,40 +566,5 @@ public class FreshMartApp {
         System.out.println(LINE);
         System.out.println(title);
         System.out.println(LINE);
-    }
-
-    private static int readInt(Scanner sc, String prompt) {
-        while (true) {
-            System.out.print(prompt);
-            try {
-                String line = sc.nextLine().trim();
-                return Integer.parseInt(line);
-            } catch (InputMismatchException | NumberFormatException e) {
-                System.out.println("Invalid integer input. Please enter a valid whole number.");
-            }
-        }
-    }
-
-    private static double readDouble(Scanner sc, String prompt) {
-        while (true) {
-            System.out.print(prompt);
-            try {
-                String line = sc.nextLine().trim();
-                return Double.parseDouble(line);
-            } catch (InputMismatchException | NumberFormatException e) {
-                System.out.println("Invalid numeric input. Please enter a valid decimal number.");
-            }
-        }
-    }
-
-    private static String readNonBlankString(Scanner sc, String prompt) {
-        while (true) {
-            System.out.print(prompt);
-            String input = sc.nextLine().trim();
-            if (!input.isEmpty()) {
-                return input;
-            }
-            System.out.println("Input cannot be empty. Please try again.");
-        }
     }
 }

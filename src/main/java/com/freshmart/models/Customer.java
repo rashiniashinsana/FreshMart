@@ -5,8 +5,7 @@ public class Customer extends User {
     private String contactNumber;
     private String deliveryAddress;
 
-    public Customer(String userId, String fullName, String email, String nic, String contactNumber,
-            String deliveryAddress) {
+    public Customer(String userId, String fullName, String email, String nic, String contactNumber, String deliveryAddress) {
         super(userId, fullName, email);
         this.nic = nic;
         this.contactNumber = contactNumber;

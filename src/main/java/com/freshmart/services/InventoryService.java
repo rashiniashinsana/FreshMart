@@ -1,8 +1,9 @@
 package com.freshmart.services;
 
-import com.freshmart.models.Category;
+import com.freshmart.enums.Category;
+import com.freshmart.enums.StockStatus;
+import com.freshmart.models.OrderItem;
 import com.freshmart.models.Product;
-import com.freshmart.models.StockStatus;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -89,6 +90,21 @@ public class InventoryService {
         return product != null
                 && product.getStockStatus() == StockStatus.IN_STOCK
                 && product.getStockQuantity() >= requestedQuantity;
+    }
+
+    public boolean checkAllInStock(List<OrderItem> items) {
+        if (items == null || items.isEmpty()) {
+            return false;
+        }
+        for (OrderItem item : items) {
+            if (item == null || item.getProduct() == null) {
+                return false;
+            }
+            if (!isItemAvailable(item.getProduct().getProductId(), item.getQuantity())) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public void deductStock(String productId, int quantity) {

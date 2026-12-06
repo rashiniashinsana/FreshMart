@@ -1,5 +1,6 @@
 package com.freshmart.models;
 
+import com.freshmart.enums.OrderStatus;
 import com.freshmart.services.InventoryService;
 
 import java.time.LocalDate;
@@ -108,11 +109,23 @@ public class Order {
         if (orderItems == null || orderItems.isEmpty()) {
             throw new IllegalStateException("Order cannot be validated with an empty cart.");
         }
+        if (!inventoryService.checkAllInStock(orderItems)) {
+            throw new IllegalStateException("One or more items in the order are unavailable or out of stock.");
+        }
+        double productTotal = 0.0;
+        double requiredMinOrderValue = 0.0;
         for (OrderItem item : orderItems) {
-            String productId = item.getProduct().getProductId();
-            if (!inventoryService.isItemAvailable(productId, item.getQuantity())) {
-                throw new IllegalStateException("Product is unavailable or has insufficient stock: " + productId);
+            productTotal += item.getItemSubtotal();
+            double categoryMin = item.getProduct().getCategory().getMinOrderValue();
+            if (categoryMin > requiredMinOrderValue) {
+                requiredMinOrderValue = categoryMin;
             }
+        }
+        if (productTotal < requiredMinOrderValue) {
+            throw new IllegalStateException(
+                    String.format("Order subtotal (LKR %.2f) is below the required minimum order value (LKR %.2f).",
+                            productTotal, requiredMinOrderValue)
+            );
         }
         if (orderDate == null || deliveryDate == null || !deliveryDate.isAfter(orderDate)) {
             throw new IllegalArgumentException("Delivery date must be strictly after the order date (same-day delivery is not allowed).");

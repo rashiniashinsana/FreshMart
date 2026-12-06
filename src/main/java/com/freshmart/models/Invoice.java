@@ -68,38 +68,39 @@ public class Invoice {
 
     public void printInvoice(Customer customer, List<OrderItem> items) {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-        String divider = "+------------------------------------------------------------------------+";
-        String thinDivider = "|------------------------------------------------------------------------|";
+        String divider = "+---------------------------------------------------------------------------------------+";
+        String thinDivider = "|---------------------------------------------------------------------------------------|";
 
         System.out.println(divider);
-        System.out.printf("| %-70s |%n", "FRESHMART GROCERY DELIVERY - TAX INVOICE");
+        System.out.printf("| %-85s |%n", "FRESHMART GROCERY DELIVERY - TAX INVOICE");
         System.out.println(divider);
-        System.out.printf("| %-34s %-35s |%n", "Invoice ID: " + invoiceId, "Order ID: " + orderId);
-        System.out.printf("| %-70s |%n", "Generated : " + generatedTimestamp.format(formatter));
+        System.out.printf("| %-42s %-42s |%n", "Invoice ID: " + invoiceId, "Order ID: " + orderId);
+        System.out.printf("| %-85s |%n", "Generated : " + generatedTimestamp.format(formatter));
 
         if (customer != null) {
             System.out.println(thinDivider);
-            System.out.printf("| %-70s |%n", "Customer  : " + customer.getFullName() + " (" + customer.getUserId() + ")");
-            System.out.printf("| %-70s |%n", "Email     : " + customer.getEmail());
-            System.out.printf("| %-70s |%n", "Contact   : " + customer.getContactNumber());
-            System.out.printf("| %-70s |%n", "Address   : " + customer.getDeliveryAddress());
+            System.out.printf("| %-85s |%n", "Customer  : " + customer.getFullName() + " (" + customer.getUserId() + ")");
+            System.out.printf("| %-85s |%n", "Email     : " + customer.getEmail());
+            System.out.printf("| %-85s |%n", "Contact   : " + customer.getContactNumber());
+            System.out.printf("| %-85s |%n", "Address   : " + customer.getDeliveryAddress());
         }
 
         System.out.println(thinDivider);
-        System.out.printf("| %-8s %-28s %5s %12s %13s |%n", "ID", "Item", "Qty", "Unit (LKR)", "Total (LKR)");
+        System.out.printf("| %-8s %-24s %-20s %4s %11s %13s |%n", "ID", "Item", "Category", "Qty", "Unit(LKR)", "Total(LKR)");
         System.out.println(thinDivider);
 
         if (items != null) {
             for (OrderItem item : items) {
                 Product product = item.getProduct();
                 String name = product.getProductName();
-                if (name.length() > 28) {
-                    name = name.substring(0, 25) + "...";
+                if (name.length() > 24) {
+                    name = name.substring(0, 21) + "...";
                 }
                 System.out.printf(
-                        "| %-8s %-28s %5d %12.2f %13.2f |%n",
+                        "| %-8s %-24s %-20s %4d %11.2f %13.2f |%n",
                         product.getProductId(),
                         name,
+                        product.getCategory().name(),
                         item.getQuantity(),
                         product.getUnitPrice(),
                         item.getItemSubtotal()
@@ -108,12 +109,12 @@ public class Invoice {
         }
 
         System.out.println(thinDivider);
-        System.out.printf("| %-55s %14.2f |%n", "Product Subtotal (LKR):", productTotal);
-        System.out.printf("| %-55s %14.2f |%n", "Category Discounts (LKR):", -discountAmount);
-        System.out.printf("| %-55s %14.2f |%n", "Delivery Fee (LKR):", deliveryFee);
-        System.out.printf("| %-55s %14.2f |%n", "Tax Amount (LKR):", taxAmount);
+        System.out.printf("| %-70s %14.2f |%n", "Product Subtotal (LKR):", productTotal);
+        System.out.printf("| %-70s %14.2f |%n", "Category Discounts (LKR):", -discountAmount);
+        System.out.printf("| %-70s %14.2f |%n", "Delivery Fee (LKR):", deliveryFee);
+        System.out.printf("| %-70s %14.2f |%n", "Tax Amount (LKR):", taxAmount);
         System.out.println(thinDivider);
-        System.out.printf("| %-55s %14.2f |%n", "FINAL PAYABLE AMOUNT (LKR):", finalPayableAmount);
+        System.out.printf("| %-70s %14.2f |%n", "FINAL PAYABLE AMOUNT (LKR):", finalPayableAmount);
         System.out.println(divider);
     }
 }

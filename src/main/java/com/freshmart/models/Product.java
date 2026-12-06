@@ -1,5 +1,8 @@
 package com.freshmart.models;
 
+import com.freshmart.enums.Category;
+import com.freshmart.enums.StockStatus;
+
 public class Product {
     private static final int LOW_STOCK_THRESHOLD = 5;
 

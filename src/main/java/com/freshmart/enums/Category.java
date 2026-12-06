@@ -1,4 +1,4 @@
-package com.freshmart.models;
+package com.freshmart.enums;
 
 public enum Category {
     VEGETABLES(300.0, 2000.0, 0.05, 0.05),

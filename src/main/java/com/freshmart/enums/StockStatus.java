@@ -1,4 +1,4 @@
-package com.freshmart.models;
+package com.freshmart.enums;
 
 public enum StockStatus {
     IN_STOCK,
