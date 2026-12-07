@@ -195,7 +195,8 @@ public class FreshMartApp {
 
         while (loggedIn) {
             System.out.println("\n" + LINE);
-            System.out.println("CUSTOMER PORTAL | Welcome, " + customer.getFullName() + " (" + customer.getUserId() + ")");
+            System.out.println(
+                    "CUSTOMER PORTAL | Welcome, " + customer.getFullName() + " (" + customer.getUserId() + ")");
             System.out.println(THIN_LINE);
             System.out.println("[1] Browse Products by Category");
             System.out.println("[2] Search Products by Name or ID");
@@ -281,7 +282,9 @@ public class FreshMartApp {
         boolean addingItems = true;
 
         while (addingItems) {
-            String input = InputValidator.readNonBlankString(sc, "Enter Product ID to add (or 'DONE' to proceed to checkout): ").toUpperCase();
+            String input = InputValidator
+                    .readNonBlankString(sc, "Enter Product ID to add (or 'DONE' to proceed to checkout): ")
+                    .toUpperCase();
             if ("DONE".equals(input)) {
                 addingItems = false;
                 continue;
@@ -294,7 +297,8 @@ public class FreshMartApp {
             }
 
             if (product.getStockStatus() != StockStatus.IN_STOCK) {
-                System.out.println("Sorry, '" + product.getProductName() + "' is currently " + product.getStockStatus() + " and cannot be ordered.");
+                System.out.println("Sorry, '" + product.getProductName() + "' is currently " + product.getStockStatus()
+                        + " and cannot be ordered.");
                 continue;
             }
 
@@ -340,8 +344,7 @@ public class FreshMartApp {
                 deliveryDate,
                 deliveryTimeSlot,
                 OrderStatus.PENDING,
-                previewInvoice
-        );
+                previewInvoice);
 
         try {
             order.validateOrder(inventoryService);
@@ -468,7 +471,8 @@ public class FreshMartApp {
 
     private LocalDate readValidDeliveryDate(Scanner sc, LocalDate orderDate) {
         while (true) {
-            String dateStr = InputValidator.readNonBlankString(sc, "Enter Delivery Date (YYYY-MM-DD, must be after " + orderDate + "): ");
+            String dateStr = InputValidator.readNonBlankString(sc,
+                    "Enter Delivery Date (YYYY-MM-DD, must be after " + orderDate + "): ");
             try {
                 LocalDate deliveryDate = LocalDate.parse(dateStr);
                 if (!deliveryDate.isAfter(orderDate)) {
@@ -568,3 +572,5 @@ public class FreshMartApp {
         System.out.println(LINE);
     }
 }
+
+// java -cp "%TEMP%\freshmart-classes" com.freshmart.FreshMartApp
