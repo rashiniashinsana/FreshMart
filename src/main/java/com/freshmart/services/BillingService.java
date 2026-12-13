@@ -10,9 +10,24 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+/**
+ * Computes itemized customer invoices following FreshMart's 5-step billing rules.
+ */
 public class BillingService {
     public static final double DISCOUNT_THRESHOLD = 10000.0;
 
+    /**
+     * Calculates the final invoice for an order in five steps:
+     * (1) compute product subtotal,
+     * (2) apply category-specific discounts if subtotal exceeds LKR 10,000,
+     * (3) select the highest delivery fee among categories in the order,
+     * (4) compute category-specific tax on each net discounted category subtotal, and
+     * (5) sum net subtotal, delivery fee, and tax into the final payable amount.
+     *
+     * @param orderId the order identifier
+     * @param items   the non-empty list of order items
+     * @return a populated {@link Invoice}
+     */
     public Invoice calculateBill(String orderId, List<OrderItem> items) {
         if (orderId == null || orderId.isBlank()) {
             throw new IllegalArgumentException("Order ID must not be null or blank.");

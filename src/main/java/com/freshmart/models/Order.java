@@ -102,6 +102,13 @@ public class Order {
         this.invoice = invoice;
     }
 
+/**
+ * Validates order business rules: non-empty cart, all items {@code IN_STOCK},
+ * minimum order value met, strictly future delivery date (no same-day delivery),
+ * and a non-blank delivery time slot.
+ *
+ * @param inventoryService the inventory service used to verify stock availability
+ */
     public void validateOrder(InventoryService inventoryService) {
         if (inventoryService == null) {
             throw new IllegalArgumentException("InventoryService cannot be null.");
@@ -135,6 +142,12 @@ public class Order {
         }
     }
 
+    /**
+     * Cancels the order if it has not yet reached {@code OUT_FOR_DELIVERY},
+     * restoring all ordered quantities back to inventory.
+     *
+     * @param inventoryService the inventory service used to restore stock
+     */
     public void cancelOrder(InventoryService inventoryService) {
         if (inventoryService == null) {
             throw new IllegalArgumentException("InventoryService cannot be null.");

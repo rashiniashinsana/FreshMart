@@ -18,7 +18,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
+/**
+ * Main entry point for the FreshMart console application.
+ * Handles the top-level menu loop and routes users to either the Admin or Customer portal.
+ */
 public class FreshMartApp {
+    // Reusable dividers to keep console menus and tables neat
     private static final String LINE = "==========================================================================";
     private static final String THIN_LINE = "--------------------------------------------------------------------------";
 
@@ -26,6 +31,8 @@ public class FreshMartApp {
     private final BillingService billingService = new BillingService();
     private final List<Customer> customers = new ArrayList<>();
     private final List<Order> orders = new ArrayList<>();
+
+    // Simple counters used to generate sequential customer and order IDs
     private int customerCounter = 1;
     private int orderCounter = 1;
 
@@ -34,6 +41,7 @@ public class FreshMartApp {
         app.start();
     }
 
+    // Loads default products and runs the main menu until the user exits
     public void start() {
         inventoryService.seedInitialData();
         Scanner sc = new Scanner(System.in);
@@ -64,6 +72,9 @@ public class FreshMartApp {
         sc.close();
     }
 
+    // --- Administrator Portal ---
+
+    // Loops through admin options for managing products and stock levels
     private void runAdminPortal(Scanner sc) {
         boolean inAdminMenu = true;
         while (inAdminMenu) {
@@ -97,6 +108,7 @@ public class FreshMartApp {
         printProductTable("INVENTORY - " + category.name(), products);
     }
 
+    // Reads new product info from the console and adds it to the inventory
     private void addNewProduct(Scanner sc) {
         System.out.println("\n" + THIN_LINE);
         System.out.println("ADD NEW PRODUCT");
@@ -117,6 +129,7 @@ public class FreshMartApp {
         }
     }
 
+    // Updates name, category, and price for an existing product without changing its stock
     private void updateProductDetails(Scanner sc) {
         System.out.println("\n" + THIN_LINE);
         System.out.println("UPDATE PRODUCT DETAILS");
@@ -147,6 +160,7 @@ public class FreshMartApp {
         }
     }
 
+    // Lets the admin manually adjust both stock count and availability status
     private void updateStockQuantityAndStatus(Scanner sc) {
         System.out.println("\n" + THIN_LINE);
         System.out.println("UPDATE STOCK QUANTITY & STATUS");
@@ -189,6 +203,9 @@ public class FreshMartApp {
         }
     }
 
+    // --- Customer Portal ---
+
+    // Logs in an existing customer (or registers a new one) before showing customer actions
     private void runCustomerPortal(Scanner sc) {
         Customer customer = authenticateOrRegisterCustomer(sc);
         boolean loggedIn = true;
@@ -224,6 +241,7 @@ public class FreshMartApp {
         }
     }
 
+    // Checks if the NIC already exists; if not, collects all 5 required fields to register
     private Customer authenticateOrRegisterCustomer(Scanner sc) {
         System.out.println("\n" + THIN_LINE);
         System.out.println("CUSTOMER AUTHENTICATION / REGISTRATION");
@@ -256,6 +274,7 @@ public class FreshMartApp {
         printProductTable("CATEGORY: " + category.name(), products);
     }
 
+    // Tries an exact ID match first; if nothing matches, falls back to keyword search
     private void searchProducts(Scanner sc) {
         System.out.println("\n" + THIN_LINE);
         System.out.println("SEARCH PRODUCTS");
@@ -272,6 +291,7 @@ public class FreshMartApp {
         printProductTable("SEARCH RESULTS FOR '" + query + "'", byName);
     }
 
+    // Guides the customer through building a cart, picking a delivery slot, and confirming the bill
     private void placeDeliveryOrder(Scanner sc, Customer customer) {
         System.out.println("\n" + LINE);
         System.out.println("PLACE DELIVERY ORDER");
@@ -281,6 +301,7 @@ public class FreshMartApp {
         List<OrderItem> cart = new ArrayList<>();
         boolean addingItems = true;
 
+        // Keep adding IN_STOCK items until the customer types DONE
         while (addingItems) {
             String input = InputValidator
                     .readNonBlankString(sc, "Enter Product ID to add (or 'DONE' to proceed to checkout): ")
@@ -296,6 +317,7 @@ public class FreshMartApp {
                 continue;
             }
 
+            // Only items strictly marked IN_STOCK can be added to an order
             if (product.getStockStatus() != StockStatus.IN_STOCK) {
                 System.out.println("Sorry, '" + product.getProductName() + "' is currently " + product.getStockStatus()
                         + " and cannot be ordered.");
@@ -305,6 +327,7 @@ public class FreshMartApp {
             int quantity = InputValidator.readInt(sc, "Enter Quantity for " + product.getProductName() + ": ");
             int alreadyInCart = getCartQuantity(cart, input);
 
+            // Make sure total requested quantity (including what's already in the cart) is available
             if (quantity <= 0 || !inventoryService.isItemAvailable(input, quantity + alreadyInCart)) {
                 System.out.println("Insufficient IN_STOCK quantity. Available: "
                         + Math.max(0, product.getStockQuantity() - alreadyInCart));
@@ -320,10 +343,12 @@ public class FreshMartApp {
             return;
         }
 
+        // Get a valid future delivery date (same-day delivery is blocked) and time slot
         LocalDate orderDate = LocalDate.now();
         LocalDate deliveryDate = readValidDeliveryDate(sc, orderDate);
         String deliveryTimeSlot = selectDeliveryTimeSlot(sc);
 
+        // Show the itemized invoice preview before asking for final confirmation
         String orderId = String.format("ORD-%04d", orderCounter);
         Invoice previewInvoice = billingService.calculateBill(orderId, cart);
 
@@ -346,6 +371,7 @@ public class FreshMartApp {
                 OrderStatus.PENDING,
                 previewInvoice);
 
+        // Validate all order rules, deduct purchased stock, and save the order
         try {
             order.validateOrder(inventoryService);
             for (OrderItem item : cart) {
@@ -361,6 +387,7 @@ public class FreshMartApp {
         }
     }
 
+    // Prints a summary table of all orders placed by the current customer
     private void viewOrderHistory(Customer customer) {
         System.out.println("\n" + LINE);
         System.out.println("ORDER HISTORY - " + customer.getFullName());
@@ -389,6 +416,7 @@ public class FreshMartApp {
         System.out.println(LINE);
     }
 
+    // Cancels a customer's order if it hasn't gone out for delivery yet, returning items to stock
     private void cancelCustomerOrder(Scanner sc, Customer customer) {
         List<Order> customerOrders = getCustomerOrders(customer);
         if (customerOrders.isEmpty()) {
@@ -438,6 +466,8 @@ public class FreshMartApp {
         System.out.println("Account details updated successfully.");
     }
 
+    // --- Helper & Console Formatting Methods ---
+
     private List<Order> getCustomerOrders(Customer customer) {
         List<Order> result = new ArrayList<>();
         for (Order order : orders) {
@@ -448,6 +478,7 @@ public class FreshMartApp {
         return result;
     }
 
+    // Checks how many units of a given product are already sitting in the cart
     private int getCartQuantity(List<OrderItem> cart, String productId) {
         int total = 0;
         for (OrderItem item : cart) {
@@ -458,6 +489,7 @@ public class FreshMartApp {
         return total;
     }
 
+    // Merges quantities if the product is already in the cart; otherwise adds a new line item
     private void addOrMergeCartItem(List<OrderItem> cart, Product product, int quantity) {
         for (int i = 0; i < cart.size(); i++) {
             OrderItem existing = cart.get(i);
@@ -469,6 +501,7 @@ public class FreshMartApp {
         cart.add(new OrderItem(product, quantity));
     }
 
+    // Keeps prompting until the customer enters a valid date strictly after today
     private LocalDate readValidDeliveryDate(Scanner sc, LocalDate orderDate) {
         while (true) {
             String dateStr = InputValidator.readNonBlankString(sc,
@@ -538,6 +571,7 @@ public class FreshMartApp {
         }
     }
 
+    // Formats a list of products into an aligned console table with stock status badges
     private void printProductTable(String title, List<Product> products) {
         System.out.println("\n" + LINE);
         System.out.println(title);
@@ -572,5 +606,4 @@ public class FreshMartApp {
         System.out.println(LINE);
     }
 }
-
 // java -cp "%TEMP%\freshmart-classes" com.freshmart.FreshMartApp

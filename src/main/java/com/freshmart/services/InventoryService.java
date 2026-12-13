@@ -10,6 +10,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Manages FreshMart's in-memory product catalog using a HashMap for O(1) ID lookups.
+ */
 public class InventoryService {
     private final Map<String, Product> inventoryMap = new HashMap<>();
 
@@ -44,6 +47,12 @@ public class InventoryService {
         }
     }
 
+    /**
+     * Performs an O(1) product lookup by unique product ID.
+     *
+     * @param productId the product identifier
+     * @return the matching {@link Product}, or {@code null} if not found
+     */
     public Product searchById(String productId) {
         if (productId == null) {
             return null;
@@ -51,6 +60,12 @@ public class InventoryService {
         return inventoryMap.get(productId);
     }
 
+    /**
+     * Performs a case-insensitive substring search across product names.
+     *
+     * @param keyword the search keyword
+     * @return list of matching products
+     */
     public List<Product> searchByName(String keyword) {
         if (keyword == null || keyword.isBlank()) {
             return List.of();
@@ -92,6 +107,12 @@ public class InventoryService {
                 && product.getStockQuantity() >= requestedQuantity;
     }
 
+    /**
+     * Verifies that every item in the order is {@code IN_STOCK} with sufficient quantity.
+     *
+     * @param items the order items to validate
+     * @return {@code true} if all items are available
+     */
     public boolean checkAllInStock(List<OrderItem> items) {
         if (items == null || items.isEmpty()) {
             return false;

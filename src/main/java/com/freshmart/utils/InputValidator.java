@@ -3,6 +3,9 @@ package com.freshmart.utils;
 import java.util.InputMismatchException;
 import java.util.Scanner;
 
+/**
+ * Provides crash-proof console input helpers for integers, decimals, and non-blank text.
+ */
 public final class InputValidator {
     private InputValidator() {
     }
